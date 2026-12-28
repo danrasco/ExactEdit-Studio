@@ -234,7 +234,7 @@
         <div id="processingOverlay" class="hidden absolute inset-0 bg-zinc-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
           <div class="w-10 h-10 border-3 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin mb-3"></div>
           <p id="processingText" class="text-sm font-semibold text-white">Applying exact edit...</p>
-          <p class="text-[11px] text-zinc-400 mt-1">Running locally with strict fidelity lock</p>
+          <p class="text-[11px] text-zinc-400 mt-1">Running locally on this device. Keep this page open.</p>
         </div>
       </div>
 
@@ -415,7 +415,7 @@
             <span class="text-xs font-semibold text-zinc-200">On-device AI model</span>
             <span id="webgpuBadge" class="text-[10px] rounded-full px-2 py-1 bg-zinc-800 text-zinc-300">Checking device…</span>
           </div>
-          <p class="text-[11px] text-zinc-400">Model: Qwen-Image 2.1 Turbo (quantized). The model files are downloaded from Hugging Face once and cached by your browser. Your photos and prompts stay on-device for inference; only the library/model files are fetched over the internet.</p>
+          <p class="text-[11px] text-zinc-400">Model: Qwen-Image 2.1 Turbo (Q2 quantized). Model weights are downloaded from Hugging Face and cached by your browser. Your photos and prompts stay on-device during inference. The complete model can still require several gigabytes of storage and memory; iPhone Safari is not an officially recommended browser for this preview engine.</p>
           <button id="loadAIModelBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-zinc-950 font-bold text-xs">Load Local AI Model</button>
           <p id="localAIStatus" class="text-[10px] text-zinc-400 leading-relaxed">Model not loaded. Loading may require several gigabytes of storage and memory. iPhone Safari compatibility and available memory vary by device.</p>
         </div>
@@ -805,9 +805,13 @@
       }
     }
 
-    // Local-only AI image editing using Diffusers.js + WebGPU.
-    // Model weights are fetched from Hugging Face; inference uses the device GPU.
+    // Local-only AI image editing using the documented Diffusers.js Qwen pipeline.
+    // Model weights are downloaded from Hugging Face; user photos/prompts are not uploaded.
     const LOCAL_MODEL_ID = 'unsloth/Qwen-Image-2.1-Turbo-GGUF';
+    const LOCAL_MODEL_VERSION = '0.0.1-preview.2';
+    const LOCAL_DENOISER_FILE = 'qwen-image-2.1-turbo-Q2_K.gguf';
+    const LOCAL_TEXT_ENCODER_FILE = 'Qwen3-VL-8B-Instruct-UD-IQ2_XXS.gguf';
+    const LOCAL_OUTPUT_RESOLUTION = 512;
     let diffusersModule = null;
 
     function updateDeviceCapability() {
@@ -819,13 +823,33 @@
         ? 'text-[10px] rounded-full px-2 py-1 bg-emerald-500/15 text-emerald-300'
         : 'text-[10px] rounded-full px-2 py-1 bg-amber-500/15 text-amber-300';
       if (!secure) {
-        el.localAIStatus.textContent = 'Open this app from an HTTPS website (or localhost). Browsers block WebGPU on most file:// pages.';
+        el.localAIStatus.textContent = 'Open this app over HTTPS (GitHub Pages is HTTPS). Browsers restrict WebGPU on file:// pages.';
       } else if (!hasGPU) {
-        el.localAIStatus.textContent = 'This browser does not expose WebGPU. The AI model cannot run here. Basic canvas adjustments remain available.';
+        el.localAIStatus.textContent = 'This browser does not expose WebGPU. Local AI inference is unavailable here; basic canvas adjustments still work.';
       } else {
-        el.localAIStatus.textContent = 'WebGPU is available. Tap Load Local AI Model to download and initialize the editing model. A successful WebGPU check does not guarantee enough memory for this large model.';
+        el.localAIStatus.textContent = 'WebGPU is detected. Compatibility is not guaranteed: Diffusers.js currently recommends Chrome or Edge, and iPhone Safari may not have enough memory for this multi-gigabyte model. Tap Load Local AI Model to test.';
       }
       return supported;
+    }
+
+    // Convert an HTMLImageElement to the ImageData-like object expected by QwenImage21Pipeline.
+    // Cap the longest side to 1024px to avoid needlessly allocating huge pixel buffers on phones.
+    function imageElementToModelInput(imageElement) {
+      if (!imageElement || !imageElement.naturalWidth || !imageElement.naturalHeight) {
+        throw new Error('A selected reference photo is not fully loaded. Please reselect it and try again.');
+      }
+      const maxSide = 1024;
+      const scale = Math.min(1, maxSide / Math.max(imageElement.naturalWidth, imageElement.naturalHeight));
+      const width = Math.max(1, Math.round(imageElement.naturalWidth * scale));
+      const height = Math.max(1, Math.round(imageElement.naturalHeight * scale));
+      const inputCanvas = document.createElement('canvas');
+      inputCanvas.width = width;
+      inputCanvas.height = height;
+      const inputContext = inputCanvas.getContext('2d', { willReadFrequently: true });
+      if (!inputContext) throw new Error('Your browser could not create an image-processing canvas.');
+      inputContext.drawImage(imageElement, 0, 0, width, height);
+      // getImageData returns the ImageData object accepted by Diffusers.js (not an HTMLImageElement).
+      return inputContext.getImageData(0, 0, width, height);
     }
 
     async function loadLocalAIModel() {
@@ -837,31 +861,40 @@
       state.aiLoading = true;
       el.loadAIModelBtn.disabled = true;
       el.loadAIModelBtn.textContent = 'Loading model…';
-      el.localAIStatus.textContent = 'Importing the local inference engine. Keep this page open; model downloads can take a long time.';
+      el.localAIStatus.textContent = 'Loading Diffusers.js and checking the Qwen model. Keep this page open.';
       try {
         if (!diffusersModule) {
-          diffusersModule = await import('https://cdn.jsdelivr.net/npm/@huggingface/diffusers@0.0.1-preview.1');
+          // Pin the version so the app uses a known, documented browser API rather than an old preview.
+          diffusersModule = await import(`https://cdn.jsdelivr.net/npm/@huggingface/diffusers@${LOCAL_MODEL_VERSION}`);
         }
         const { DiffusionPipeline } = diffusersModule;
-        const availability = await DiffusionPipeline.checkAvailability(LOCAL_MODEL_ID);
-        if (!availability.ok) throw new Error(availability.reason || 'This model is not supported by the current browser/GPU.');
-        el.localAIStatus.textContent = 'Downloading model weights and GPU kernels from Hugging Face. This may be several gigabytes on first use. Downloads are cached by the browser.';
+        if (!DiffusionPipeline || typeof DiffusionPipeline.from_pretrained !== 'function') {
+          throw new Error('The Diffusers.js module loaded, but its DiffusionPipeline export was not found.');
+        }
+        const modelOptions = { gguf_file: LOCAL_DENOISER_FILE };
+        const availability = await DiffusionPipeline.checkAvailability(LOCAL_MODEL_ID, modelOptions);
+        if (!availability.ok) {
+          throw new Error(availability.reason || 'This model is not supported by the current browser/GPU.');
+        }
+        el.localAIStatus.textContent = 'Downloading model weights. This is a very large download and may exceed 9 GB when all model components are included. Keep Safari open on a stable Wi-Fi connection.';
         state.aiPipeline = await DiffusionPipeline.from_pretrained(LOCAL_MODEL_ID, {
           device_map: 'cpu',
-          // Smaller GGUF quantizations reduce the initial memory/storage burden on phones.
-          gguf_file: 'qwen-image-2.1-turbo-Q2_K.gguf',
-          text_encoder_gguf_file: 'Qwen3-VL-8B-Instruct-UD-IQ2_XXS.gguf',
+          gguf_file: LOCAL_DENOISER_FILE,
+          text_encoder_gguf_file: LOCAL_TEXT_ENCODER_FILE,
           progress_callback: (progress) => {
             if (progress && typeof progress === 'object') {
-              const label = progress.file || progress.name || progress.status || 'Downloading model files';
-              el.localAIStatus.textContent = String(label).slice(0, 180);
+              const component = progress.component || 'model files';
+              const percent = Number.isFinite(progress.loaded) && Number.isFinite(progress.total) && progress.total > 0
+                ? ` ${Math.round((progress.loaded / progress.total) * 100)}%`
+                : '';
+              el.localAIStatus.textContent = `Loading ${component}${percent}. Keep this page open; large downloads can take a while.`;
             }
           }
         });
         if (typeof state.aiPipeline.enable_model_cpu_offload === 'function') {
           state.aiPipeline.enable_model_cpu_offload();
         }
-        el.localAIStatus.textContent = 'Local AI model loaded. Image inference runs on this device; no account or API key is used.';
+        el.localAIStatus.textContent = 'Local AI model loaded. Inference runs on this device. No account, API key, or cloud inference service is used.';
         el.loadAIModelBtn.textContent = 'AI Model Ready';
         el.loadAIModelBtn.classList.remove('bg-emerald-500');
         el.loadAIModelBtn.classList.add('bg-zinc-700', 'text-white');
@@ -869,7 +902,8 @@
         showToast('Local AI model loaded');
       } catch (err) {
         state.aiPipeline = null;
-        el.localAIStatus.textContent = `Could not load the local model: ${err.message}. This is commonly caused by insufficient iPhone memory, unsupported WebGPU features, or a failed model download. No cloud fallback is used.`;
+        const message = err && err.message ? err.message : String(err);
+        el.localAIStatus.textContent = `Could not load the local model: ${message}. This may be due to iPhone Safari compatibility, insufficient memory/storage, or a failed model download. No cloud fallback is used.`;
         el.loadAIModelBtn.textContent = 'Try Loading Model Again';
         showToast('Local AI model could not load');
       } finally {
@@ -888,34 +922,47 @@
       const photo = state.photos[state.activeIndex];
       if (!photo) return;
       el.processingOverlay.classList.remove('hidden');
-      el.processingText.textContent = 'Editing locally on your device…';
-      el.statusText.textContent = 'Running local WebGPU inference. Keep ExactEdit Studio open.';
+      el.processingText.textContent = 'Preparing reference photos…';
+      el.statusText.textContent = 'Converting photos to the local model input format.';
       el.applyPromptBtn.disabled = true;
+      let nextObjectUrl = null;
       try {
         const instruction = state.fidelityLock ? STRICT_INSTRUCTION : FLEXIBLE_INSTRUCTION;
-        const referenceImages = [photo.img, ...state.photos.filter((item) => item !== photo).map((item) => item.img)];
+        const referencePhotos = [photo, ...state.photos.filter((item) => item !== photo)];
+        const referenceImages = referencePhotos.map((item) => imageElementToModelInput(item.img));
         const referenceNote = referenceImages.length > 1
           ? ` Use Picture 1 as the source photograph. Use Pictures 2 through ${referenceImages.length} only as visual references when relevant; do not replace the source subject with a reference subject.`
           : ' Use Picture 1 as the source photograph.';
         const fullPrompt = `${instruction}\n\nUSER EDIT REQUEST: ${prompt}\n\n${referenceNote} Preserve all details not explicitly requested to change.`;
-        const { images } = await state.aiPipeline({
+        el.processingText.textContent = 'Editing locally on your device…';
+        el.statusText.textContent = 'Running Qwen image editing with WebGPU. Keep ExactEdit Studio open.';
+        // QwenImage21Pipeline accepts one ImageData-like input or an array of them.
+        const result = await state.aiPipeline({
           prompt: fullPrompt,
           image: referenceImages,
-          output_resolution: 512
+          output_resolution: LOCAL_OUTPUT_RESOLUTION
         });
-        if (!images || !images[0] || typeof images[0].toBlob !== 'function') {
-          throw new Error('The local model did not return a usable image.');
+        const images = result && result.images;
+        if (!Array.isArray(images) || !images[0] || typeof images[0].toBlob !== 'function') {
+          throw new Error('The local model returned no usable image. The model may have run out of memory.');
         }
         const blob = await images[0].toBlob();
-        const objectUrl = URL.createObjectURL(blob);
+        if (!(blob instanceof Blob) || blob.size === 0) {
+          throw new Error('The model returned an empty image file. Please try again with a smaller source photo.');
+        }
+        nextObjectUrl = URL.createObjectURL(blob);
         const editedImage = new Image();
         await new Promise((resolve, reject) => {
           editedImage.onload = resolve;
           editedImage.onerror = () => reject(new Error('Could not display the generated image.'));
-          editedImage.src = objectUrl;
+          editedImage.src = nextObjectUrl;
         });
+        // Preserve the original image for Hold-to-Compare; replace only the active working image.
+        if (photo.aiObjectUrl) URL.revokeObjectURL(photo.aiObjectUrl);
+        photo.aiObjectUrl = nextObjectUrl;
         photo.img = editedImage;
-        photo.dataUrl = objectUrl;
+        photo.dataUrl = nextObjectUrl;
+        nextObjectUrl = null;
         state.adjustments = { brightness: 100, contrast: 100, saturation: 100, warmth: 0, flipH: false };
         syncSlidersUI();
         renderPhotoGrid();
@@ -926,9 +973,11 @@
         el.statusText.textContent = 'Local AI edit complete.';
         showToast('AI edit completed on device');
       } catch (err) {
+        if (nextObjectUrl) URL.revokeObjectURL(nextObjectUrl);
+        const message = err && err.message ? err.message : String(err);
         el.aiResponseBox.classList.remove('hidden');
         el.aiResponseMode.textContent = 'Local AI error';
-        el.aiResponseText.textContent = `The on-device model could not complete this edit: ${err.message}\nNo cloud service was contacted.`;
+        el.aiResponseText.textContent = `The on-device model could not complete this edit: ${message}\nNo cloud service was contacted. If this is an out-of-memory error, try one photo at a time or a smaller source image.`;
         el.statusText.textContent = 'Local AI edit failed.';
         showToast('Local AI edit failed');
       } finally {
