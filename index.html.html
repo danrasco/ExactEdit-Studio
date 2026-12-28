@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <!-- iOS Safari Viewport & Safe Area Optimization -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ExactEdit" />
+  <title>ExactEdit Studio</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#121215',
+              800: '#1c1c21',
+              700: '#27272e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts Fallback -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* iOS Safe Area Insets & Touch Ergonomics */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      overscroll-behavior-y: none;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .safe-top {
+      padding-top: max(12px, var(--sat));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(16px, var(--sab));
+    }
+
+    /* Custom sleek range slider for mobile touch */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #27272e;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #09090b;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+      cursor: pointer;
+    }
+
+    /* Hide scrollbar for horizontal chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Canvas checkerboard background for transparency */
+    .canvas-bg {
+      background-image: 
+        linear-gradient(45deg, #18181b 25%, transparent 25%), 
+        linear-gradient(-45deg, #18181b 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #18181b 75%), 
+        linear-gradient(-45deg, transparent 75%, #18181b 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    /* Smooth pulse for lock badge */
+    @keyframes subtle-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.75; }
+    }
+    .lock-pulse {
+      animation: subtle-pulse 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="sticky top-0 z-40 safe-top bg-surface-950/85 backdrop-blur-xl border-b border-zinc-800/80 px-4 pb-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/50">
+          <svg class="w-5 h-5 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white leading-none">ExactEdit Studio</h1>
+          <p id="modeSubtitle" class="text-[11px] text-emerald-400 font-medium mt-0.5">Local AI • On-device processing</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button id="openSettingsBtn" type="button" aria-label="Open Settings"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 transition text-xs font-medium text-zinc-200 border border-zinc-700/70">
+          <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-4 pb-28 space-y-5">
+
+    <!-- STRICT FIDELITY LOCK BANNER -->
+    <section class="rounded-2xl bg-surface-900 border border-zinc-800 p-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div id="lockIconWrap" class="mt-0.5 w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+          <svg id="lockIcon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="lockBadgeText" class="text-xs font-bold tracking-wide uppercase text-emerald-400 lock-pulse">Strict Fidelity Lock: ON</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+            Enforces exact original preservation, zero unrequested manipulation, and no exaggerated features.
+          </p>
+        </div>
+      </div>
+
+      <!-- Accessible Toggle Switch -->
+      <button id="fidelityToggle" type="button" role="switch" aria-checked="true" aria-label="Toggle Strict Fidelity Lock"
+        class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-emerald-500 transition-colors duration-200 ease-in-out focus:outline-none">
+        <span id="fidelityToggleKnob"
+          class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5"></span>
+      </button>
+    </section>
+
+    <!-- MAIN CANVAS PREVIEW AREA -->
+    <section class="rounded-2xl bg-surface-900 border border-zinc-800 overflow-hidden shadow-2xl">
+      <!-- Preview Toolbar -->
+      <div class="px-3.5 py-2.5 border-b border-zinc-800 flex items-center justify-between gap-2 bg-surface-900/90">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-zinc-300">Live Canvas Preview</span>
+          <span id="activeDimensions" class="text-[10px] font-mono text-zinc-500 bg-surface-800 px-1.5 py-0.5 rounded-md hidden">0 × 0</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Hold to Compare Original -->
+          <button id="compareBtn" type="button" disabled
+            class="px-2.5 py-1.5 rounded-lg bg-surface-800 border border-zinc-700/80 text-[11px] font-medium text-zinc-300 disabled:opacity-40 active:bg-emerald-500 active:text-zinc-950 transition select-none">
+            Hold: Original
+          </button>
+          <!-- Reset Edits -->
+          <button id="resetBtn" type="button" disabled
+            class="px-2.5 py-1.5 rounded-lg bg-surface-800 border border-zinc-700/80 text-[11px] font-medium text-zinc-300 disabled:opacity-40 hover:bg-surface-700 active:scale-95 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div id="canvasStage" class="relative w-full min-h-[260px] max-h-[60vh] flex items-center justify-center canvas-bg overflow-hidden p-2">
+        <!-- Empty State -->
+        <div id="emptyCanvasState" class="text-center py-10 px-6 flex flex-col items-center">
+          <div class="w-14 h-14 rounded-2xl bg-surface-800 border border-zinc-700/70 flex items-center justify-center mb-3">
+            <svg class="w-7 h-7 text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-zinc-200">No photo selected</p>
+          <p class="text-xs text-zinc-500 mt-1 max-w-xs">Attach up to 4 photos below from your iPhone camera roll or files to begin local editing.</p>
+          <button type="button" onclick="document.getElementById('fileInput').click()"
+            class="mt-4 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-zinc-950 font-semibold text-xs shadow-lg shadow-emerald-950/50">
+            + Attach Photos
+          </button>
+        </div>
+
+        <!-- Working Canvas -->
+        <canvas id="editorCanvas" class="hidden max-w-full max-h-[55vh] rounded-lg object-contain shadow-md"></canvas>
+
+        <!-- Comparing Badge Overlay -->
+        <div id="compareBadge" class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-full bg-zinc-950/85 border border-zinc-700 text-[11px] font-bold text-amber-400 backdrop-blur-md">
+          ORIGINAL (BEFORE)
+        </div>
+
+        <!-- AI Processing Overlay -->
+        <div id="processingOverlay" class="hidden absolute inset-0 bg-zinc-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+          <div class="w-10 h-10 border-3 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin mb-3"></div>
+          <p id="processingText" class="text-sm font-semibold text-white">Applying exact edit...</p>
+          <p class="text-[11px] text-zinc-400 mt-1">Running locally with strict fidelity lock</p>
+        </div>
+      </div>
+
+      <!-- Download / Save Action Bar -->
+      <div class="px-3.5 py-3 border-t border-zinc-800 bg-surface-900 flex items-center justify-between gap-2">
+        <span id="statusText" class="text-[11px] text-zinc-400 truncate">Ready. Photos stay on this device.</span>
+        <button id="downloadBtn" type="button" disabled
+          class="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 active:scale-95 transition text-zinc-950 font-semibold text-xs disabled:opacity-35 disabled:cursor-not-allowed">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Save Photo</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- MULTI-IMAGE UPLOAD SLOT (MAX 4) -->
+    <section class="rounded-2xl bg-surface-900 border border-zinc-800 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Reference Photos</h2>
+          <p class="text-[11px] text-zinc-400">Tap a thumbnail to set it as the active canvas photo.</p>
+        </div>
+        <span id="photoCounter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-surface-800 border border-zinc-700 text-zinc-200">
+          0 / 4 photos attached
+        </span>
+      </div>
+
+      <!-- Hidden File Input -->
+      <input id="fileInput" type="file" accept="image/*" multiple class="hidden" />
+
+      <!-- 4-Slot Responsive Grid -->
+      <div id="photoGrid" class="grid grid-cols-4 gap-2.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- CUSTOM TEXT PROMPT INPUT -->
+    <section class="rounded-2xl bg-surface-900 border border-zinc-800 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <label for="promptInput" class="text-sm font-semibold text-white">Custom Edit Prompt</label>
+        <button id="clearPromptBtn" type="button" class="text-[11px] text-zinc-400 hover:text-zinc-200 transition">Clear</button>
+      </div>
+
+      <textarea id="promptInput" rows="3"
+        placeholder='Describe your exact edit... e.g. "Make it brighter with slightly warmer tones" or "Black and white with crisp contrast"'
+        class="w-full rounded-xl bg-surface-950 border border-zinc-700/80 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none p-3 text-sm text-zinc-100 placeholder-zinc-500 resize-none transition"></textarea>
+
+      <!-- Quick Smart Prompt Chips -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-prompt="Make it brighter" class="prompt-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-zinc-700/70 text-[11px] font-medium text-zinc-300 active:scale-95 transition">✨ Brighter</button>
+        <button type="button" data-prompt="Black and white" class="prompt-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-zinc-700/70 text-[11px] font-medium text-zinc-300 active:scale-95 transition">🖤 B&amp;W</button>
+        <button type="button" data-prompt="Add warm sunset glow" class="prompt-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-zinc-700/70 text-[11px] font-medium text-zinc-300 active:scale-95 transition">🌅 Warm Glow</button>
+        <button type="button" data-prompt="Upscale contrast" class="prompt-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-zinc-700/70 text-[11px] font-medium text-zinc-300 active:scale-95 transition">⚡ Contrast</button>
+        <button type="button" data-prompt="Vintage look" class="prompt-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-zinc-700/70 text-[11px] font-medium text-zinc-300 active:scale-95 transition">🎞️ Vintage</button>
+        <button type="button" data-prompt="Flip horizontally" class="prompt-chip shrink-0 px-3 py-1.5 rounded-full bg-surface-800 hover:bg-surface-700 border border-zinc-700/70 text-[11px] font-medium text-zinc-300 active:scale-95 transition">↔️ Flip</button>
+      </div>
+
+      <!-- Apply Action Button -->
+      <button id="applyPromptBtn" type="button"
+        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.99] transition text-zinc-950 font-bold text-sm shadow-lg shadow-emerald-950/60 flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span id="applyBtnLabel">Apply Edit Locally</span>
+      </button>
+
+      <!-- AI Response / System Instruction Preview -->
+      <div id="aiResponseBox" class="hidden rounded-xl bg-surface-950 border border-zinc-800 p-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Engine Log</span>
+          <span id="aiResponseMode" class="text-[10px] text-zinc-500"></span>
+        </div>
+        <p id="aiResponseText" class="text-xs text-zinc-300 whitespace-pre-wrap leading-relaxed"></p>
+      </div>
+    </section>
+
+    <!-- LOCAL CANVAS NON-DESTRUCTIVE SLIDERS -->
+    <section class="rounded-2xl bg-surface-900 border border-zinc-800 p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Local Adjustments</h2>
+          <p class="text-[11px] text-zinc-400">Real-time browser controls • Zero API cost</p>
+        </div>
+        <button id="flipHBtn" type="button"
+          class="px-3 py-1.5 rounded-lg bg-surface-800 border border-zinc-700/80 text-xs font-medium text-zinc-200 hover:bg-surface-700 active:scale-95 transition">
+          Flip H
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Brightness -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-300 font-medium">Brightness</span>
+            <span id="valBrightness" class="text-zinc-400 font-mono">100%</span>
+          </div>
+          <input id="sliderBrightness" type="range" min="30" max="200" value="100" />
+        </div>
+
+        <!-- Contrast -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-300 font-medium">Contrast</span>
+            <span id="valContrast" class="text-zinc-400 font-mono">100%</span>
+          </div>
+          <input id="sliderContrast" type="range" min="30" max="200" value="100" />
+        </div>
+
+        <!-- Saturation -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-300 font-medium">Saturation</span>
+            <span id="valSaturation" class="text-zinc-400 font-mono">100%</span>
+          </div>
+          <input id="sliderSaturation" type="range" min="0" max="250" value="100" />
+        </div>
+
+        <!-- Warmth / Sepia -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-300 font-medium">Warmth</span>
+            <span id="valWarmth" class="text-zinc-400 font-mono">0%</span>
+          </div>
+          <input id="sliderWarmth" type="range" min="0" max="100" value="0" />
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="w-full max-w-md bg-surface-900 border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-5 safe-bottom shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Engine Settings</h3>
+          <p class="text-xs text-zinc-400">Choose how edits are processed</p>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-full bg-surface-800 flex items-center justify-center text-zinc-400 hover:text-white">
+          ✕
+        </button>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="space-y-2.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Processing Mode</label>
+
+        <!-- Local Mode Card -->
+        <button id="selectLocalMode" type="button"
+          class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 bg-emerald-500/10 border-emerald-500">
+          <div class="mt-0.5 w-4 h-4 rounded-full border-2 border-emerald-400 flex items-center justify-center shrink-0">
+            <div id="dotLocal" class="w-2 h-2 rounded-full bg-emerald-400"></div>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-white">Local Canvas / Smart Parser</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Basic canvas adjustments only. This mode does not understand or generate complex AI photo edits.</p>
+          </div>
+        </button>
+
+        <!-- Local AI Mode Card -->
+        <button id="selectAIMode" type="button"
+          class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 bg-surface-950 border-zinc-800">
+          <div class="mt-0.5 w-4 h-4 rounded-full border-2 border-zinc-600 flex items-center justify-center shrink-0">
+            <div id="dotAI" class="w-2 h-2 rounded-full bg-transparent"></div>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-white">Local AI Image Editing (WebGPU)</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Runs an open image-editing model on your device. No API key, account, or paid inference service. Requires a compatible browser and substantial device memory.</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Local AI model controls: model weights download from Hugging Face, inference stays on-device. -->
+      <div id="localAISection" class="space-y-2 pt-1">
+        <div class="rounded-xl bg-surface-950 border border-zinc-800 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-zinc-200">On-device AI model</span>
+            <span id="webgpuBadge" class="text-[10px] rounded-full px-2 py-1 bg-zinc-800 text-zinc-300">Checking device…</span>
+          </div>
+          <p class="text-[11px] text-zinc-400">Model: Qwen-Image 2.1 Turbo (quantized). The model files are downloaded from Hugging Face once and cached by your browser. Your photos and prompts stay on-device for inference; only the library/model files are fetched over the internet.</p>
+          <button id="loadAIModelBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-zinc-950 font-bold text-xs">Load Local AI Model</button>
+          <p id="localAIStatus" class="text-[10px] text-zinc-400 leading-relaxed">Model not loaded. Loading may require several gigabytes of storage and memory. iPhone Safari compatibility and available memory vary by device.</p>
+        </div>
+      </div>
+
+      <!-- Active System Prompt Preview -->
+      <div class="rounded-xl bg-surface-950 border border-zinc-800 p-3 space-y-1">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Active System Instruction</span>
+        <p id="systemPromptPreview" class="text-[11px] text-zinc-300 leading-relaxed"></p>
+      </div>
+
+      <button id="saveSettingsBtn" type="button"
+        class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-zinc-900 border border-zinc-700 text-xs font-medium text-white shadow-xl transition-all duration-300 opacity-0 pointer-events-none">
+    Message
+  </div>
+
+  <script>
+    /**
+     * ExactEdit Studio - Local WebGPU AI Photo Editor
+     */
+    const MAX_PHOTOS = 4;
+    const STRICT_INSTRUCTION =
+      "STRICT FIDELITY LOCK ENABLED: Match the original attached photo(s) exactly. " +
+      "Preserve facial geometry, textures, lighting direction, clothing, objects, and composition with ZERO unrequested manipulation and NO exaggerated features. " +
+      "Apply ONLY the exact modification explicitly requested in the user's prompt.";
+
+    const FLEXIBLE_INSTRUCTION =
+      "Standard editing mode: Follow the user's creative prompt while maintaining overall subject coherence.";
+
+    // App State
+    const state = {
+      photos: [],           // Array of { id, name, dataUrl, img }
+      activeIndex: -1,      // Index of photo currently displayed on canvas
+      fidelityLock: true,   // Strict preservation toggle
+      mode: localStorage.getItem('exactedit_mode') || 'ai', // 'local' | 'ai'
+      aiPipeline: null,
+      aiLoading: false,
+      showingOriginal: false,
+      adjustments: {
+        brightness: 100,
+        contrast: 100,
+        saturation: 100,
+        warmth: 0,
+        flipH: false,
+      }
+    };
+
+    // DOM References
+    const el = {
+      fileInput: document.getElementById('fileInput'),
+      photoGrid: document.getElementById('photoGrid'),
+      photoCounter: document.getElementById('photoCounter'),
+      editorCanvas: document.getElementById('editorCanvas'),
+      emptyCanvasState: document.getElementById('emptyCanvasState'),
+      activeDimensions: document.getElementById('activeDimensions'),
+      compareBtn: document.getElementById('compareBtn'),
+      compareBadge: document.getElementById('compareBadge'),
+      resetBtn: document.getElementById('resetBtn'),
+      downloadBtn: document.getElementById('downloadBtn'),
+      statusText: document.getElementById('statusText'),
+      promptInput: document.getElementById('promptInput'),
+      clearPromptBtn: document.getElementById('clearPromptBtn'),
+      applyPromptBtn: document.getElementById('applyPromptBtn'),
+      applyBtnLabel: document.getElementById('applyBtnLabel'),
+      processingOverlay: document.getElementById('processingOverlay'),
+      processingText: document.getElementById('processingText'),
+      aiResponseBox: document.getElementById('aiResponseBox'),
+      aiResponseMode: document.getElementById('aiResponseMode'),
+      aiResponseText: document.getElementById('aiResponseText'),
+      fidelityToggle: document.getElementById('fidelityToggle'),
+      fidelityToggleKnob: document.getElementById('fidelityToggleKnob'),
+      lockBadgeText: document.getElementById('lockBadgeText'),
+      lockIconWrap: document.getElementById('lockIconWrap'),
+      lockIcon: document.getElementById('lockIcon'),
+      modeSubtitle: document.getElementById('modeSubtitle'),
+      sliderBrightness: document.getElementById('sliderBrightness'),
+      sliderContrast: document.getElementById('sliderContrast'),
+      sliderSaturation: document.getElementById('sliderSaturation'),
+      sliderWarmth: document.getElementById('sliderWarmth'),
+      valBrightness: document.getElementById('valBrightness'),
+      valContrast: document.getElementById('valContrast'),
+      valSaturation: document.getElementById('valSaturation'),
+      valWarmth: document.getElementById('valWarmth'),
+      flipHBtn: document.getElementById('flipHBtn'),
+      settingsModal: document.getElementById('settingsModal'),
+      openSettingsBtn: document.getElementById('openSettingsBtn'),
+      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+      saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+      selectLocalMode: document.getElementById('selectLocalMode'),
+      selectAIMode: document.getElementById('selectAIMode'),
+      dotLocal: document.getElementById('dotLocal'),
+      dotAI: document.getElementById('dotAI'),
+      localAISection: document.getElementById('localAISection'),
+      loadAIModelBtn: document.getElementById('loadAIModelBtn'),
+      localAIStatus: document.getElementById('localAIStatus'),
+      webgpuBadge: document.getElementById('webgpuBadge'),
+      systemPromptPreview: document.getElementById('systemPromptPreview'),
+      toast: document.getElementById('toast'),
+    };
+
+    const ctx = el.editorCanvas.getContext('2d');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('opacity-0');
+      el.toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.remove('opacity-100');
+        el.toast.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    function updateFidelityUI() {
+      const on = state.fidelityLock;
+      el.fidelityToggle.setAttribute('aria-checked', String(on));
+      if (on) {
+        el.fidelityToggle.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-emerald-500 transition-colors duration-200 ease-in-out focus:outline-none';
+        el.fidelityToggleKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-5';
+        el.lockBadgeText.textContent = 'Strict Fidelity Lock: ON';
+        el.lockBadgeText.className = 'text-xs font-bold tracking-wide uppercase text-emerald-400 lock-pulse';
+        el.lockIconWrap.className = 'mt-0.5 w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0';
+        el.lockIcon.className = 'w-4 h-4 text-emerald-400';
+      } else {
+        el.fidelityToggle.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-zinc-700 transition-colors duration-200 ease-in-out focus:outline-none';
+        el.fidelityToggleKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0';
+        el.lockBadgeText.textContent = 'Strict Fidelity Lock: OFF';
+        el.lockBadgeText.className = 'text-xs font-bold tracking-wide uppercase text-zinc-400';
+        el.lockIconWrap.className = 'mt-0.5 w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0';
+        el.lockIcon.className = 'w-4 h-4 text-zinc-400';
+      }
+      el.systemPromptPreview.textContent = on ? STRICT_INSTRUCTION : FLEXIBLE_INSTRUCTION;
+    }
+
+    function updateModeUI() {
+      const isAI = state.mode === 'ai';
+      el.modeSubtitle.textContent = isAI
+        ? 'Local AI • WebGPU • No account'
+        : 'Local Canvas • Basic adjustments';
+      el.applyBtnLabel.textContent = isAI
+        ? (state.aiPipeline ? 'Apply Local AI Edit' : 'Load Local AI Model First')
+        : 'Apply Basic Adjustment';
+
+      el.selectLocalMode.className = isAI
+        ? 'w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 bg-surface-950 border-zinc-800'
+        : 'w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 bg-emerald-500/10 border-emerald-500';
+      el.dotLocal.className = isAI ? 'w-2 h-2 rounded-full bg-transparent' : 'w-2 h-2 rounded-full bg-emerald-400';
+
+      el.selectAIMode.className = isAI
+        ? 'w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 bg-emerald-500/10 border-emerald-500'
+        : 'w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 bg-surface-950 border-zinc-800';
+      el.dotAI.className = isAI ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-transparent';
+
+      el.localAISection.classList.toggle('hidden', !isAI);
+    }
+
+    function renderPhotoGrid() {
+      el.photoCounter.textContent = `${state.photos.length} / ${MAX_PHOTOS} photos attached`;
+      el.photoGrid.innerHTML = '';
+
+      for (let i = 0; i < MAX_PHOTOS; i++) {
+        const slot = document.createElement('div');
+        const photo = state.photos[i];
+
+        if (photo) {
+          const isActive = i === state.activeIndex;
+          slot.className = `relative aspect-square rounded-xl overflow-hidden border-2 cursor-pointer transition ${
+            isActive ? 'border-emerald-400 ring-2 ring-emerald-500/30' : 'border-zinc-700/80 opacity-85 hover:opacity-100'
+          }`;
+          slot.innerHTML = `
+            <img src="${photo.dataUrl}" alt="Photo ${i + 1}" class="w-full h-full object-cover" />
+            <button type="button" aria-label="Remove photo ${i + 1}"
+              class="remove-btn absolute top-1 right-1 w-6 h-6 rounded-full bg-zinc-950/85 text-zinc-200 border border-zinc-700 flex items-center justify-center text-xs font-bold shadow">
+              ×
+            </button>
+            ${isActive ? '<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-500 text-zinc-950 text-[9px] font-bold">ACTIVE</span>' : ''}
+          `;
+          slot.addEventListener('click', (e) => {
+            if (e.target.closest('.remove-btn')) {
+              removePhoto(i);
+            } else {
+              state.activeIndex = i;
+              renderPhotoGrid();
+              renderCanvas();
+            }
+          });
+        } else {
+          slot.className = 'aspect-square rounded-xl border border-dashed border-zinc-700 bg-surface-950/70 hover:bg-surface-800/70 flex flex-col items-center justify-center cursor-pointer transition active:scale-95';
+          slot.innerHTML = `
+            <span class="text-lg text-zinc-500 leading-none">+</span>
+            <span class="text-[10px] text-zinc-500 mt-1">Slot ${i + 1}</span>
+          `;
+          slot.addEventListener('click', () => el.fileInput.click());
+        }
+        el.photoGrid.appendChild(slot);
+      }
+    }
+
+    function removePhoto(index) {
+      state.photos.splice(index, 1);
+      if (state.photos.length === 0) {
+        state.activeIndex = -1;
+      } else if (state.activeIndex >= state.photos.length) {
+        state.activeIndex = state.photos.length - 1;
+      }
+      renderPhotoGrid();
+      renderCanvas();
+      showToast('Photo removed');
+    }
+
+    function handleFiles(files) {
+      const incoming = Array.from(files).filter(f => f.type.startsWith('image/'));
+      if (!incoming.length) return;
+
+      const remaining = MAX_PHOTOS - state.photos.length;
+      if (remaining <= 0) {
+        showToast('Maximum of 4 photos reached.');
+        return;
+      }
+
+      const toLoad = incoming.slice(0, remaining);
+      if (incoming.length > remaining) {
+        showToast(`Added first ${remaining} photo(s) (max 4 total).`);
+      }
+
+      toLoad.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            state.photos.push({
+              id: Date.now() + Math.random(),
+              name: file.name || `photo_${state.photos.length + 1}.jpg`,
+              dataUrl: ev.target.result,
+              originalDataUrl: ev.target.result,
+              img,
+              originalImg: img,
+            });
+            if (state.activeIndex === -1) state.activeIndex = 0;
+            renderPhotoGrid();
+            renderCanvas();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      el.fileInput.value = '';
+    }
+
+    function syncSlidersUI() {
+      const a = state.adjustments;
+      el.sliderBrightness.value = a.brightness;
+      el.sliderContrast.value = a.contrast;
+      el.sliderSaturation.value = a.saturation;
+      el.sliderWarmth.value = a.warmth;
+      el.valBrightness.textContent = `${a.brightness}%`;
+      el.valContrast.textContent = `${a.contrast}%`;
+      el.valSaturation.textContent = `${a.saturation}%`;
+      el.valWarmth.textContent = `${a.warmth}%`;
+    }
+
+    function resetAdjustments() {
+      state.adjustments = {
+        brightness: 100,
+        contrast: 100,
+        saturation: 100,
+        warmth: 0,
+        flipH: false,
+      };
+      syncSlidersUI();
+      renderCanvas();
+      showToast('Edits reset to original');
+    }
+
+    function renderCanvas() {
+      const photo = state.photos[state.activeIndex];
+      if (!photo) {
+        el.editorCanvas.classList.add('hidden');
+        el.emptyCanvasState.classList.remove('hidden');
+        el.activeDimensions.classList.add('hidden');
+        el.compareBtn.disabled = true;
+        el.resetBtn.disabled = true;
+        el.downloadBtn.disabled = true;
+        el.statusText.textContent = 'Ready. Attach a photo to begin.';
+        return;
+      }
+
+      el.emptyCanvasState.classList.add('hidden');
+      el.editorCanvas.classList.remove('hidden');
+      el.compareBtn.disabled = false;
+      el.resetBtn.disabled = false;
+      el.downloadBtn.disabled = false;
+
+      const img = photo.img;
+      // Preserve exact original resolution
+      el.editorCanvas.width = img.naturalWidth;
+      el.editorCanvas.height = img.naturalHeight;
+      el.activeDimensions.textContent = `${img.naturalWidth} × ${img.naturalHeight}`;
+      el.activeDimensions.classList.remove('hidden');
+
+      ctx.save();
+      ctx.clearRect(0, 0, el.editorCanvas.width, el.editorCanvas.height);
+
+      if (state.showingOriginal) {
+        ctx.filter = 'none';
+        ctx.drawImage(photo.originalImg || img, 0, 0);
+        el.compareBadge.classList.remove('hidden');
+      } else {
+        const a = state.adjustments;
+        ctx.filter = `brightness(${a.brightness}%) contrast(${a.contrast}%) saturate(${a.saturation}%) sepia(${a.warmth}%)`;
+        if (a.flipH) {
+          ctx.translate(el.editorCanvas.width, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(img, 0, 0);
+        el.compareBadge.classList.add('hidden');
+      }
+      ctx.restore();
+    }
+
+    // Smart Local Prompt Parser
+    function applyLocalPrompt(prompt) {
+      const p = prompt.toLowerCase();
+      const applied = [];
+
+      if (/(bright|lighter|exposure|illuminate)/.test(p)) {
+        state.adjustments.brightness = Math.min(200, state.adjustments.brightness + 20);
+        applied.push('Brightness +20%');
+      }
+      if (/(dark|dim|moody|shadow)/.test(p)) {
+        state.adjustments.brightness = Math.max(30, state.adjustments.brightness - 20);
+        applied.push('Brightness -20%');
+      }
+      if (/(black and white|b&w|bw|monochrome|grayscale|remove color)/.test(p)) {
+        state.adjustments.saturation = 0;
+        applied.push('Saturation 0% (Monochrome)');
+      }
+      if (/(contrast|upscale|crisp|sharp|punchy)/.test(p)) {
+        state.adjustments.contrast = Math.min(200, state.adjustments.contrast + 22);
+        applied.push('Contrast +22%');
+      }
+      if (/(warm|sunset|golden|glow|amber)/.test(p)) {
+        state.adjustments.warmth = Math.min(100, state.adjustments.warmth + 28);
+        state.adjustments.saturation = Math.min(250, state.adjustments.saturation + 10);
+        applied.push('Warmth +28%, Saturation +10%');
+      }
+      if (/(vintage|retro|film|old)/.test(p)) {
+        state.adjustments.warmth = 45;
+        state.adjustments.contrast = 112;
+        state.adjustments.saturation = 80;
+        applied.push('Vintage profile applied');
+      }
+      if (/(vivid|vibrant|colorful|pop)/.test(p)) {
+        state.adjustments.saturation = Math.min(250, state.adjustments.saturation + 35);
+        applied.push('Saturation +35%');
+      }
+      if (/(flip|mirror)/.test(p)) {
+        state.adjustments.flipH = !state.adjustments.flipH;
+        applied.push('Horizontal Flip toggled');
+      }
+      if (/(reset|original|undo)/.test(p)) {
+        resetAdjustments();
+        applied.push('Reset to exact original');
+      }
+
+      syncSlidersUI();
+      renderCanvas();
+
+      el.aiResponseBox.classList.remove('hidden');
+      el.aiResponseMode.textContent = 'Local Smart Parser';
+      if (applied.length > 0) {
+        el.aiResponseText.textContent = `Executed locally with ${state.fidelityLock ? 'Strict Fidelity Lock ON' : 'Lock OFF'}:\n• ${applied.join('\n• ')}`;
+        el.statusText.textContent = `Applied: ${applied[0]}`;
+        showToast('Local edit applied');
+      } else {
+        el.aiResponseText.textContent =
+          `No built-in filter keyword matched "${prompt}". Use keywords like "brighter", "black and white", "warm glow", "upscale contrast", "vintage", or "flip", adjust the sliders below, or load the on-device AI model in Settings for natural-language image editing.`;
+        showToast('Try a filter keyword or adjust sliders');
+      }
+    }
+
+    // Local-only AI image editing using Diffusers.js + WebGPU.
+    // Model weights are fetched from Hugging Face; inference uses the device GPU.
+    const LOCAL_MODEL_ID = 'unsloth/Qwen-Image-2.1-Turbo-GGUF';
+    let diffusersModule = null;
+
+    function updateDeviceCapability() {
+      const secure = window.isSecureContext;
+      const hasGPU = !!navigator.gpu;
+      const supported = secure && hasGPU;
+      el.webgpuBadge.textContent = supported ? 'WebGPU detected' : 'WebGPU unavailable';
+      el.webgpuBadge.className = supported
+        ? 'text-[10px] rounded-full px-2 py-1 bg-emerald-500/15 text-emerald-300'
+        : 'text-[10px] rounded-full px-2 py-1 bg-amber-500/15 text-amber-300';
+      if (!secure) {
+        el.localAIStatus.textContent = 'Open this app from an HTTPS website (or localhost). Browsers block WebGPU on most file:// pages.';
+      } else if (!hasGPU) {
+        el.localAIStatus.textContent = 'This browser does not expose WebGPU. The AI model cannot run here. Basic canvas adjustments remain available.';
+      } else {
+        el.localAIStatus.textContent = 'WebGPU is available. Tap Load Local AI Model to download and initialize the editing model. A successful WebGPU check does not guarantee enough memory for this large model.';
+      }
+      return supported;
+    }
+
+    async function loadLocalAIModel() {
+      if (state.aiLoading || state.aiPipeline) return;
+      if (!updateDeviceCapability()) {
+        showToast('This browser cannot run local AI right now.');
+        return;
+      }
+      state.aiLoading = true;
+      el.loadAIModelBtn.disabled = true;
+      el.loadAIModelBtn.textContent = 'Loading model…';
+      el.localAIStatus.textContent = 'Importing the local inference engine. Keep this page open; model downloads can take a long time.';
+      try {
+        if (!diffusersModule) {
+          diffusersModule = await import('https://cdn.jsdelivr.net/npm/@huggingface/diffusers@0.0.1-preview.1');
+        }
+        const { DiffusionPipeline } = diffusersModule;
+        const availability = await DiffusionPipeline.checkAvailability(LOCAL_MODEL_ID);
+        if (!availability.ok) throw new Error(availability.reason || 'This model is not supported by the current browser/GPU.');
+        el.localAIStatus.textContent = 'Downloading model weights and GPU kernels from Hugging Face. This may be several gigabytes on first use. Downloads are cached by the browser.';
+        state.aiPipeline = await DiffusionPipeline.from_pretrained(LOCAL_MODEL_ID, {
+          device_map: 'cpu',
+          // Smaller GGUF quantizations reduce the initial memory/storage burden on phones.
+          gguf_file: 'qwen-image-2.1-turbo-Q2_K.gguf',
+          text_encoder_gguf_file: 'Qwen3-VL-8B-Instruct-UD-IQ2_XXS.gguf',
+          progress_callback: (progress) => {
+            if (progress && typeof progress === 'object') {
+              const label = progress.file || progress.name || progress.status || 'Downloading model files';
+              el.localAIStatus.textContent = String(label).slice(0, 180);
+            }
+          }
+        });
+        if (typeof state.aiPipeline.enable_model_cpu_offload === 'function') {
+          state.aiPipeline.enable_model_cpu_offload();
+        }
+        el.localAIStatus.textContent = 'Local AI model loaded. Image inference runs on this device; no account or API key is used.';
+        el.loadAIModelBtn.textContent = 'AI Model Ready';
+        el.loadAIModelBtn.classList.remove('bg-emerald-500');
+        el.loadAIModelBtn.classList.add('bg-zinc-700', 'text-white');
+        updateModeUI();
+        showToast('Local AI model loaded');
+      } catch (err) {
+        state.aiPipeline = null;
+        el.localAIStatus.textContent = `Could not load the local model: ${err.message}. This is commonly caused by insufficient iPhone memory, unsupported WebGPU features, or a failed model download. No cloud fallback is used.`;
+        el.loadAIModelBtn.textContent = 'Try Loading Model Again';
+        showToast('Local AI model could not load');
+      } finally {
+        state.aiLoading = false;
+        el.loadAIModelBtn.disabled = false;
+        updateModeUI();
+      }
+    }
+
+    async function applyLocalAIEdit(prompt) {
+      if (!state.aiPipeline) {
+        el.settingsModal.classList.remove('hidden');
+        showToast('Load the local AI model first.');
+        return;
+      }
+      const photo = state.photos[state.activeIndex];
+      if (!photo) return;
+      el.processingOverlay.classList.remove('hidden');
+      el.processingText.textContent = 'Editing locally on your device…';
+      el.statusText.textContent = 'Running local WebGPU inference. Keep ExactEdit Studio open.';
+      el.applyPromptBtn.disabled = true;
+      try {
+        const instruction = state.fidelityLock ? STRICT_INSTRUCTION : FLEXIBLE_INSTRUCTION;
+        const referenceImages = [photo.img, ...state.photos.filter((item) => item !== photo).map((item) => item.img)];
+        const referenceNote = referenceImages.length > 1
+          ? ` Use Picture 1 as the source photograph. Use Pictures 2 through ${referenceImages.length} only as visual references when relevant; do not replace the source subject with a reference subject.`
+          : ' Use Picture 1 as the source photograph.';
+        const fullPrompt = `${instruction}\n\nUSER EDIT REQUEST: ${prompt}\n\n${referenceNote} Preserve all details not explicitly requested to change.`;
+        const { images } = await state.aiPipeline({
+          prompt: fullPrompt,
+          image: referenceImages,
+          output_resolution: 512
+        });
+        if (!images || !images[0] || typeof images[0].toBlob !== 'function') {
+          throw new Error('The local model did not return a usable image.');
+        }
+        const blob = await images[0].toBlob();
+        const objectUrl = URL.createObjectURL(blob);
+        const editedImage = new Image();
+        await new Promise((resolve, reject) => {
+          editedImage.onload = resolve;
+          editedImage.onerror = () => reject(new Error('Could not display the generated image.'));
+          editedImage.src = objectUrl;
+        });
+        photo.img = editedImage;
+        photo.dataUrl = objectUrl;
+        state.adjustments = { brightness: 100, contrast: 100, saturation: 100, warmth: 0, flipH: false };
+        syncSlidersUI();
+        renderPhotoGrid();
+        renderCanvas();
+        el.aiResponseBox.classList.remove('hidden');
+        el.aiResponseMode.textContent = 'On-device Qwen-Image 2.1 Turbo';
+        el.aiResponseText.textContent = `AI image edit completed locally.\nStrict Fidelity Lock: ${state.fidelityLock ? 'ON' : 'OFF'}\nYour photo was not uploaded to an inference server.`;
+        el.statusText.textContent = 'Local AI edit complete.';
+        showToast('AI edit completed on device');
+      } catch (err) {
+        el.aiResponseBox.classList.remove('hidden');
+        el.aiResponseMode.textContent = 'Local AI error';
+        el.aiResponseText.textContent = `The on-device model could not complete this edit: ${err.message}\nNo cloud service was contacted.`;
+        el.statusText.textContent = 'Local AI edit failed.';
+        showToast('Local AI edit failed');
+      } finally {
+        el.processingOverlay.classList.add('hidden');
+        el.applyPromptBtn.disabled = false;
+      }
+    }
+
+    // EVENT LISTENERS
+    el.fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+    el.fidelityToggle.addEventListener('click', () => {
+      state.fidelityLock = !state.fidelityLock;
+      updateFidelityUI();
+      showToast(state.fidelityLock ? 'Strict Fidelity Lock ON' : 'Strict Fidelity Lock OFF');
+    });
+
+    el.clearPromptBtn.addEventListener('click', () => {
+      el.promptInput.value = '';
+      el.promptInput.focus();
+    });
+
+    document.querySelectorAll('.prompt-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        el.promptInput.value = chip.dataset.prompt;
+        if (state.photos.length > 0 && state.mode === 'local') {
+          applyLocalPrompt(chip.dataset.prompt);
+        }
+      });
+    });
+
+    el.applyPromptBtn.addEventListener('click', () => {
+      const prompt = el.promptInput.value.trim();
+      if (state.photos.length === 0) {
+        showToast('Attach at least 1 photo first.');
+        return;
+      }
+      if (!prompt) {
+        showToast('Enter an edit prompt first.');
+        return;
+      }
+      if (state.mode === 'ai') {
+        applyLocalAIEdit(prompt);
+      } else {
+        applyLocalPrompt(prompt);
+      }
+    });
+
+    // Hold-to-Compare (Mouse & iOS Touch)
+    const startCompare = () => {
+      if (state.activeIndex === -1) return;
+      state.showingOriginal = true;
+      renderCanvas();
+    };
+    const endCompare = () => {
+      if (!state.showingOriginal) return;
+      state.showingOriginal = false;
+      renderCanvas();
+    };
+    el.compareBtn.addEventListener('mousedown', startCompare);
+    el.compareBtn.addEventListener('mouseup', endCompare);
+    el.compareBtn.addEventListener('mouseleave', endCompare);
+    el.compareBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startCompare(); }, { passive: false });
+    el.compareBtn.addEventListener('touchend', endCompare);
+    el.compareBtn.addEventListener('touchcancel', endCompare);
+
+    el.resetBtn.addEventListener('click', resetAdjustments);
+
+    el.flipHBtn.addEventListener('click', () => {
+      if (state.activeIndex === -1) {
+        showToast('Attach a photo first.');
+        return;
+      }
+      state.adjustments.flipH = !state.adjustments.flipH;
+      renderCanvas();
+    });
+
+    // Real-time Sliders
+    [
+      ['sliderBrightness', 'brightness', 'valBrightness'],
+      ['sliderContrast', 'contrast', 'valContrast'],
+      ['sliderSaturation', 'saturation', 'valSaturation'],
+      ['sliderWarmth', 'warmth', 'valWarmth'],
+    ].forEach(([sliderId, key, valId]) => {
+      el[sliderId].addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.adjustments[key] = val;
+        el[valId].textContent = `${val}%`;
+        renderCanvas();
+      });
+    });
+
+    // Save / Download to iPhone Photos
+    el.downloadBtn.addEventListener('click', () => {
+      if (state.activeIndex === -1) return;
+      try {
+        const dataUrl = el.editorCanvas.toDataURL('image/png', 1.0);
+        const link = document.createElement('a');
+        link.download = `ExactEdit_${Date.now()}.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Saved! On iOS, tap Save Image if prompted.');
+      } catch (err) {
+        showToast('Could not export image.');
+      }
+    });
+
+    // Settings Modal
+    el.openSettingsBtn.addEventListener('click', () => {
+      updateModeUI();
+      updateFidelityUI();
+      el.settingsModal.classList.remove('hidden');
+    });
+    el.closeSettingsBtn.addEventListener('click', () => el.settingsModal.classList.add('hidden'));
+    el.selectLocalMode.addEventListener('click', () => {
+      state.mode = 'local';
+      updateModeUI();
+    });
+    el.selectAIMode.addEventListener('click', () => {
+      state.mode = 'ai';
+      updateModeUI();
+      updateDeviceCapability();
+    });
+    el.loadAIModelBtn.addEventListener('click', loadLocalAIModel);
+    el.saveSettingsBtn.addEventListener('click', () => {
+      localStorage.setItem('exactedit_mode', state.mode);
+      updateModeUI();
+      el.settingsModal.classList.add('hidden');
+      showToast('Settings saved locally');
+    });
+
+    // Initial Boot
+    updateFidelityUI();
+    updateModeUI();
+    updateDeviceCapability();
+    renderPhotoGrid();
+    renderCanvas();
+  </script>
+</body>
+</html>
